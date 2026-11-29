@@ -1,0 +1,54 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{spanish.ldf}{%
+  \usepackage[spanish,es-noshorthands,es-tabla]{babel}%
+}{%
+  \renewcommand{\abstractname}{Resumen}%
+  \renewcommand{\refname}{Referencias}%
+  \renewcommand{\tablename}{Tabla}%
+  \renewcommand{\figurename}{Fig.}%
+}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figuras/}}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+
+\begin{document}
+
+\title{Clasificación de lesiones pigmentadas de la piel con Deep Learning: desbalance, fuga de datos y \emph{transfer learning} en HAM10000}
+
+\author{
+\IEEEauthorblockN{Nombre Apellido}
+\IEEEauthorblockA{Ingeniería Civil en Informática\\
+Universidad del Bío-Bío\\
+correo@alumnos.ubiobio.cl}
+\and
+\IEEEauthorblockN{Nombre Apellido}
+\IEEEauthorblockA{Ingeniería Civil en Informática\\
+Universidad del Bío-Bío\\
+correo@alumnos.ubiobio.cl}
+}
+
+\maketitle
+
+\begin{abstract}
+Detectar a tiempo las lesiones malignas de la piel cambia el pronóstico, y las redes neuronales convolucionales pueden apoyar ese diagnóstico. En este trabajo se compararon modelos para clasificar las siete categorías del dataset HAM10000 (10.015 imágenes dermatoscópicas): un modelo de metadatos, redes preentrenadas congeladas (MobileNetV2 y DenseNet121) con regresión logística, una CNN entrenada desde cero, una MobileNetV2 con \emph{fine-tuning} y un ensamble. Como el 67~\% de las imágenes son nevus y el 45~\% pertenece a lesiones con varias fotos, se usaron pesos de clase, la \emph{accuracy} balanceada como métrica principal y una división agrupada por lesión. Dividir por imagen infló la \emph{accuracy} balanceada hasta en 12 puntos. El modelo elegido en validación, un ensamble de DenseNet121 congelada y MobileNetV2 ajustada, obtuvo 0,607 de \emph{accuracy} balanceada en prueba (IC 95~\%: 0,557--0,654) y 0,855 de AUC para melanoma; con un umbral ajustado detectó el 86,7~\% de las lesiones malignas o precancerosas. La CNN entrenada desde cero quedó en 0,482, lo que confirma el valor del \emph{transfer learning} con pocos datos. Los mapas Grad-CAM muestran que el modelo suele mirar la lesión, aunque en algunos errores se apoya en artefactos.
+\end{abstract}
+
+\begin{IEEEkeywords}
+lesiones de piel, dermatoscopia, melanoma, redes convolucionales, transfer learning, desbalance de clases
+\end{IEEEkeywords}
+
+\input{cuerpo1}
+
+\input{cuerpo2}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}

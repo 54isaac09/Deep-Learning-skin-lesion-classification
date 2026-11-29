@@ -1,0 +1,73 @@
+\section{Resultados}
+
+\subsection{Experimentos en validación}
+Los pesos de clase fueron indispensables: con la DenseNet121 congelada, la \emph{accuracy} balanceada subió de 0,536 a 0,668 al usarlos, mientras la exactitud bajó de 0,779 a 0,700, porque el modelo dejó de favorecer a los nevus. DenseNet121 produjo mejores representaciones que MobileNetV2 (0,668 frente a 0,649). Los metadatos solos alcanzaron 0,289 y, concatenados con la imagen, mejoraron apenas el resultado (0,673).
+
+La Fig.~\ref{fig:fuga} resume el experimento de fuga. Con la división por imagen, en el 12~\% de las imágenes de validación la imagen de entrenamiento más parecida era otra foto de la misma lesión. El clasificador de vecino más cercano, que solo copia esa etiqueta, pasó de 0,355 a 0,476 de \emph{accuracy} balanceada (+12 puntos), y la regresión logística de 0,638 a 0,670. Dividir por imagen, por lo tanto, sobreestima el desempeño.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{06_experimento_fuga.png}
+\caption{\emph{Accuracy} balanceada en validación con división por lesión y por imagen (media y desviación de cinco repeticiones).}
+\label{fig:fuga}
+\end{figure}
+
+La CNN propia alcanzó 0,552 en validación tras 25 épocas y la MobileNetV2 con \emph{fine-tuning} 0,621 (0,590 al terminar la primera etapa). Ninguna superó a la DenseNet121 congelada, aunque el \emph{fine-tuning} sí obtuvo mejor exactitud (0,744) y F1 macro (0,595). Ambas curvas seguían mejorando al detener el entrenamiento. El mejor ensamble en validación combinó la DenseNet121 congelada con la MobileNetV2 (0,689), por lo que se eligió como modelo final.
+
+\subsection{Resultados en prueba}
+La Tabla~\ref{tab:test} y la Fig.~\ref{fig:test} muestran los resultados en prueba, con intervalos de confianza de 95~\% obtenidos por \emph{bootstrap} (1.000 remuestreos). El ensamble elegido obtuvo 0,607 de \emph{accuracy} balanceada, 0,748 de exactitud y 0,855 de AUC para melanoma. La red congelada con metadatos logró el valor más alto en prueba (0,645), pero los intervalos de los tres mejores modelos se superponen, de modo que, con 17 dermatofibromas y 20 lesiones vasculares en prueba, las diferencias no son concluyentes. La CNN entrenada desde cero quedó en 0,482, por debajo de todas las redes preentrenadas.
+
+\begin{table}[t]
+\caption{Resultados en prueba (1.431 imágenes)}
+\label{tab:test}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\toprule
+Modelo & Val. & Acc. & Acc. bal. [IC 95 \%] & F1 & AUC mel. \\
+\midrule
+Metadatos & 0,289 & 0,375 & 0,318 [0,26--0,38] & 0,213 & 0,628 \\
+CNN propia & 0,552 & 0,570 & 0,482 [0,43--0,53] & 0,409 & 0,825 \\
+MobileNetV2 FT & 0,621 & 0,731 & 0,546 [0,49--0,59] & 0,525 & 0,820 \\
+DenseNet121 + RL & 0,668 & 0,681 & 0,607 [0,56--0,66] & 0,494 & 0,837 \\
+DenseNet + meta. & 0,673 & 0,702 & 0,645 [0,59--0,69] & 0,525 & 0,845 \\
+\textbf{Ensamble} & \textbf{0,689} & 0,748 & 0,607 [0,56--0,65] & 0,564 & 0,855 \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize Val.: \emph{accuracy} balanceada en validación, usada para elegir el modelo.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{09_resultados_test.png}
+\caption{\emph{Accuracy} balanceada en prueba con IC 95~\%. En azul, el modelo elegido en validación.}
+\label{fig:test}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{10_recall_por_clase.png}
+\caption{\emph{Recall} por clase en prueba.}
+\label{fig:recall}
+\end{figure*}
+
+\subsection{Análisis por clase y umbral}
+La Fig.~\ref{fig:recall} muestra que las lesiones vasculares son las más fáciles (\emph{recall} de 0,95 en los mejores modelos) y que la queratosis actínica es la más difícil para el ensamble (0,20). La confusión más frecuente es entre nevus y melanoma: 68 nevus se clasificaron como melanoma y 45 melanomas como nevus. Para un uso de apoyo al \emph{triage}, se sumaron las probabilidades de las tres clases malignas o precancerosas y se eligió en validación un umbral que detecta al menos el 90~\% de ellas. Con ese umbral (0,30), el ensamble detectó el 86,7~\% de las lesiones malignas de prueba, frente al 62,7~\% con el umbral de 0,5, a cambio de derivar al 39~\% de los casos (precisión 0,431).
+
+\subsection{Interpretabilidad}
+La Fig.~\ref{fig:gradcam} muestra mapas Grad-CAM de la MobileNetV2. En la mayoría de los aciertos el calor se concentra sobre la lesión. En varios errores, en cambio, se ubica en los bordes de la imagen, en pelos o en las marcas de una regla, lo que sugiere que el modelo a veces se apoya en artefactos, un riesgo documentado en dermatología~\cite{winkler2019}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{13_gradcam.png}
+\caption{Grad-CAM de la MobileNetV2 con \emph{fine-tuning} en imágenes de prueba. Arriba, la imagen y su clase real; abajo, el mapa y la predicción (verde: acierto; rojo: error).}
+\label{fig:gradcam}
+\end{figure*}
+
+\section{Conclusiones}
+
+Se implementó una rutina completa para clasificar las siete lesiones de HAM10000, desde el análisis de los datos hasta la evaluación final y una demostración con mapas de calor. El modelo final, un ensamble de una DenseNet121 congelada con regresión logística y una MobileNetV2 con \emph{fine-tuning}, obtuvo 0,607 de \emph{accuracy} balanceada en prueba (IC 95~\%: 0,557--0,654), frente a 0,14 del azar. Con un umbral ajustado detecta el 86,7~\% de las lesiones malignas o precancerosas.
+
+Tres resultados metodológicos destacan. Primero, sin pesos de clase el modelo ignora las clases pequeñas, y la exactitud oculta ese problema. Segundo, dividir por imagen en lugar de por lesión infla el desempeño, hasta 12 puntos en un clasificador que solo memoriza. Tercero, con pocos datos y poco cómputo, una red preentrenada congelada es una línea base muy fuerte: superó tanto a la CNN entrenada desde cero como al \emph{fine-tuning} realizado en CPU.
+
+Las principales limitaciones son el uso de un solo dataset de dos centros, el bajo número de imágenes en algunas clases (que hace inestables sus métricas), la resolución de 160 píxeles y el entrenamiento corto por usar CPU, el predominio de piel clara~\cite{daneshjou2022} y que el modelo solo es válido para imágenes de dermatoscopio. Como trabajo futuro se propone entrenar con GPU a 224 píxeles y más épocas, combinar imagen y metadatos de forma no lineal, evaluar en un conjunto externo (por ejemplo, otras ediciones de ISIC) y analizar el desempeño por tono de piel. Este sistema es un ejercicio académico y no reemplaza la evaluación médica.

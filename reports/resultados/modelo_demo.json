@@ -1,0 +1,7 @@
+{
+  "modelo": "Ensamble: DenseNet121 congelada + RL + MobileNetV2",
+  "componentes": [
+    "DenseNet121 congelada + RL",
+    "MobileNetV2 (fine-tuning)"
+  ]
+}

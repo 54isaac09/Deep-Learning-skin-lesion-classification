@@ -1,0 +1,56 @@
+\section{Introducción}
+
+El melanoma es el cáncer de piel más agresivo, pero su pronóstico depende fuertemente del momento del diagnóstico: con detección temprana la supervivencia a cinco años puede llegar a 99~\%, mientras que con un diagnóstico tardío cae a 23~\%~\cite{codella2019}. La dermatoscopia mejora la precisión del examen visual, aunque distinguir una lesión maligna de una benigna sigue siendo difícil incluso para especialistas. Las redes neuronales convolucionales (CNN) han alcanzado un desempeño comparable al de dermatólogos en estas tareas~\cite{esteva2017,tschandl2019}, lo que motiva su uso como herramientas de apoyo.
+
+El dataset HAM10000~\cite{tschandl2018} es una referencia pública para clasificar lesiones pigmentadas en siete categorías, pero presenta dos dificultades que suelen subestimarse: un desbalance fuerte (dos tercios de las imágenes son nevus) y lesiones fotografiadas varias veces, que pueden producir fuga de datos entre entrenamiento y prueba si la división se hace por imagen~\cite{abhishek2025}.
+
+El objetivo de este trabajo es comparar modelos de Machine Learning y Deep Learning para clasificar las siete categorías de HAM10000, con énfasis en una evaluación correcta. Las contribuciones son: (i) una división agrupada por lesión y la medición del efecto de no hacerla; (ii) la comparación de un modelo de metadatos, redes preentrenadas usadas como extractores, una CNN entrenada desde cero, una MobileNetV2 con \emph{fine-tuning} y un ensamble; y (iii) un análisis por clase, de umbral de derivación e interpretabilidad con Grad-CAM. El código está disponible en un repositorio público\footnote{\url{https://github.com/54isaac09/Deep-Learning-skin-lesion-classification}}.
+
+\section{Trabajos relacionados}
+
+Esteva et al.~\cite{esteva2017} entrenaron una CNN con cerca de 130.000 imágenes clínicas y alcanzaron un desempeño al nivel de dermatólogos al distinguir carcinomas y melanomas de lesiones benignas. Tschandl et al.~\cite{tschandl2018} publicaron HAM10000, que fue la base del desafío ISIC 2018; en ese desafío la clasificación se evaluó con la \emph{accuracy} balanceada, para no premiar a los modelos que favorecen la clase mayoritaria~\cite{codella2019}. Un estudio posterior comparó a 511 lectores humanos con los algoritmos del desafío y encontró que los mejores algoritmos superaron en promedio a los especialistas en imágenes de este tipo~\cite{tschandl2019}.
+
+En cuanto a la validez de las evaluaciones, Abhishek et al.~\cite{abhishek2025} documentaron imágenes duplicadas y fuga de datos entre particiones en DermaMNIST, una versión reducida de HAM10000. Winkler et al.~\cite{winkler2019} mostraron que las marcas de tinta quirúrgica en la piel aumentan la probabilidad de melanoma que asigna una CNN, un ejemplo de atajo visual. Daneshjou et al.~\cite{daneshjou2022} encontraron que los modelos de dermatología rinden peor en tonos de piel oscuros, que están poco representados en los datos públicos.
+
+\section{Datos}
+
+\subsection{Dataset}
+HAM10000 contiene 10.015 imágenes dermatoscópicas de 600$\times$450 píxeles de 7.470 lesiones, recolectadas durante 20 años en Viena (Austria) y Queensland (Australia)~\cite{tschandl2018}. Más de la mitad de los diagnósticos se confirmó por histopatología. La Tabla~\ref{tab:clases} muestra las siete clases. Cada imagen incluye la edad, el sexo y la zona del cuerpo del paciente; solo 57 edades faltan y se imputaron con la mediana.
+
+\begin{table}[t]
+\caption{Clases de HAM10000}
+\label{tab:clases}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrr}
+\toprule
+Código & Clase & Imágenes & \% \\
+\midrule
+nv & Nevus melanocítico & 6.705 & 66,9 \\
+mel & Melanoma$^*$ & 1.113 & 11,1 \\
+bkl & Lesión queratósica benigna & 1.099 & 11,0 \\
+bcc & Carcinoma basocelular$^*$ & 514 & 5,1 \\
+akiec & Queratosis actínica / Bowen$^*$ & 327 & 3,3 \\
+vasc & Lesión vascular & 142 & 1,4 \\
+df & Dermatofibroma & 115 & 1,1 \\
+\bottomrule
+\multicolumn{4}{l}{\footnotesize $^*$ Maligna o precancerosa.}
+\end{tabular}
+\end{table}
+
+\subsection{Análisis exploratorio}
+La razón entre la clase más frecuente y la menos frecuente es de 58 a 1, por lo que un modelo que siempre prediga nevus obtiene 67~\% de exactitud y solo 14~\% de \emph{accuracy} balanceada. Además, 1.956 lesiones tienen entre dos y seis imágenes, que suman 4.501 imágenes (45~\% del total). Los metadatos varían por clase: la mediana de edad es 45 años en los nevus y de 60 a 70 años en las clases malignas; el 35~\% de las queratosis actínicas está en la cara y el 71~\% de los dermatofibromas en las extremidades inferiores. Todas las imágenes diagnosticadas por seguimiento (3.704) son nevus, lo que podría introducir diferencias de origen entre clases.
+
+\subsection{División}
+La división en entrenamiento, validación y prueba (7.153, 1.431 y 1.431 imágenes) se hizo con \texttt{StratifiedGroupKFold}, que agrupa por lesión y preserva la proporción de cada clase. Ninguna lesión aparece en más de un conjunto. Las imágenes se redimensionaron a 160$\times$160 píxeles para entrenar en CPU.
+
+\section{Metodología}
+
+\subsection{Modelos}
+Se compararon cinco modelos de complejidad creciente. (i) \emph{Metadatos}: \emph{gradient boosting} con edad, sexo y zona del cuerpo. (ii) \emph{Red congelada}: MobileNetV2~\cite{sandler2018} y DenseNet121~\cite{huang2017} preentrenadas en ImageNet~\cite{deng2009} se usaron sin modificar para extraer un vector por imagen (1.280 y 1.024 dimensiones), sobre el cual se entrenó una regresión logística; se ajustó la regularización $C$ en validación. (iii) La misma red congelada con los metadatos concatenados. (iv) \emph{CNN propia}: cuatro bloques de convolución, normalización por lotes y \emph{max pooling} (32 a 256 filtros) sobre imágenes de 112$\times$112, con cerca de un millón de parámetros entrenados desde cero. (v) \emph{Fine-tuning} de MobileNetV2 en dos etapas: primero se entrenó solo la capa de salida con la red congelada (4 épocas, tasa $10^{-3}$) y luego se descongelaron las últimas 40 capas (hasta 12 épocas, tasa $10^{-4}$). Finalmente, se evaluó un ensamble que promedia las probabilidades de los dos modelos con mejor desempeño conjunto en validación.
+
+\subsection{Entrenamiento}
+Las redes se entrenaron en Keras con Adam, entropía cruzada y lotes de 32 imágenes. Se usó aumento de datos (volteos, rotaciones de hasta 90$^\circ$, zoom, brillo y contraste) y pesos de clase inversamente proporcionales a la frecuencia. En cada época se midió la \emph{accuracy} balanceada en validación, se conservaron los pesos de la mejor época y se detuvo el entrenamiento tras cuatro o cinco épocas sin mejora.
+
+\subsection{Evaluación}
+La métrica principal es la \emph{accuracy} balanceada, es decir, el promedio del \emph{recall} de las siete clases~\cite{codella2019}. También se reportan la exactitud, el F1 macro, el \emph{recall} y el AUC de melanoma, y el \emph{recall} de lesiones malignas o precancerosas (una lesión de esas tres clases clasificada en cualquiera de ellas). Para medir la fuga de datos se repitió la regresión logística y un clasificador de vecino más cercano con cinco divisiones por lesión y cinco por imagen. Las predicciones de la MobileNetV2 se interpretaron con Grad-CAM~\cite{selvaraju2017}.

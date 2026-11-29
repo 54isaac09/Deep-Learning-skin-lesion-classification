@@ -1,0 +1,22 @@
+# Dataset e intermedios grandes (se regeneran)
+data/HAM10000/
+data/cache_*.npy
+data/emb_*.npy
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# LaTeX
+informe/*.aux
+informe/*.log
+informe/*.bbl
+informe/*.blg
+informe/*.out
+
+# Sistema
+.DS_Store
+Thumbs.db
