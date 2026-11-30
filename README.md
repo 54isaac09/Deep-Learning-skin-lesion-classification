@@ -65,8 +65,8 @@ Si `kagglehub` pide credenciales, cree un token en kaggle.com → *Settings* →
 ## Cómo reproducir
 
 ```bash
-git clone https://github.com/54isaac09/<nombre-del-repositorio>.git
-cd <nombre-del-repositorio>
+git clone https://github.com/54isaac09/Deep-Learning-skin-lesion-classification.git
+cd Deep-Learning-skin-lesion-classification
 python -m venv .venv
 source .venv/bin/activate          # En Windows: .venv\Scripts\activate
 pip install -r requirements.txt
