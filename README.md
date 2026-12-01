@@ -6,6 +6,16 @@ Clasificación de imágenes dermatoscópicas en 7 tipos de lesión (dataset HAM1
 
 > Ejercicio académico. **No es una herramienta de diagnóstico.**
 
+## Entrega: notebook único
+
+El proyecto se entrega en **un solo notebook**, en la raíz del repositorio:
+
+**`PS_IAMLDL_Apellido_Nombre.ipynb`** (renombrar con el apellido paterno y nombre antes de subirlo a Seutils)
+
+Sigue las 5 secciones de la pauta (problema y datos, exploración y limpieza, modelado y entrenamiento, evaluación y comparación, conclusiones). Con `ENTRENAR = False` carga las redes desde `models/` y se ejecuta completo en ~4 minutos en CPU (la primera vez tarda algo más porque crea la caché de imágenes y los embeddings). Con `ENTRENAR = True` reentrena las redes.
+
+La carpeta `notebooks/` contiene los cuatro notebooks de desarrollo con el mismo trabajo dividido por etapas, y `informe/` un borrador en formato IEEE; ninguno de los dos es necesario para la entrega.
+
 ## Resultados
 
 | Modelo (test, 1.431 imágenes) | Accuracy balanceada [IC 95 %] | Accuracy |
@@ -101,11 +111,12 @@ Muestra las 3 clases más probables y la probabilidad total de lesión maligna o
 ```
 ├── README.md
 ├── requirements.txt
+├── PS_IAMLDL_Apellido_Nombre.ipynb   # NOTEBOOK DE ENTREGA
 ├── demo.py                   # clasifica una imagen y muestra Grad-CAM
 ├── ejemplos/                 # una imagen de test por clase
 ├── data/
 │   └── division.csv          # conjunto (train/val/test) de cada imagen
-├── notebooks/                # 01 a 04, en orden
+├── notebooks/                # notebooks de desarrollo 01 a 04
 ├── src/
 │   ├── datos.py              # metadatos, clases y división por lesión
 │   ├── imagenes.py           # lectura, redimensionado y caché
@@ -116,7 +127,7 @@ Muestra las 3 clases más probables y la probabilidad total de lesión maligna o
 ├── reports/
 │   ├── figures/
 │   └── resultados/
-└── informe/                  # informe en formato IEEE (LaTeX y PDF)
+└── informe/                  # borrador de informe IEEE (opcional)
 ```
 
 ## Integrantes
